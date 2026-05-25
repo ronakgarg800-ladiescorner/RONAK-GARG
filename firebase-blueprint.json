@@ -1,0 +1,413 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profiles",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "AdminUser": {
+      "title": "Admin User",
+      "description": "Authorized administrators whitelist",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "superadmin"] }
+      }
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Product taxonomy categories",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "parentId": { "type": "string" }
+      }
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Product catalog entries",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "categoryId": { "type": "string" },
+        "images": { "type": "array", "items": { "type": "string" } },
+        "videos": { "type": "array", "items": { "type": "string" } },
+        "ingredients": { "type": "array", "items": { "type": "string" } },
+        "usageInstructions": { "type": "string" },
+        "status": { "type": "string", "enum": ["draft", "active", "archived"] },
+        "totalStock": { "type": "number" }
+      }
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Online or Offline customer orders",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "customerName": { "type": "string" },
+        "status": { "type": "string", "enum": ["Pending", "Confirmed", "Packed", "Shipped", "Out for delivery", "Delivered", "Cancelled", "Returned", "Refunded"] },
+        "shippingAddress": { "type": "string" },
+        "subtotal": { "type": "number" },
+        "tax": { "type": "number" },
+        "discount": { "type": "number" },
+        "total": { "type": "number" },
+        "paymentMethod": { "type": "string" },
+        "source": { "type": "string", "enum": ["online", "offline"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Financial payments and transactions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "orderId": { "type": "string" },
+        "paymentGateway": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "success", "failed"] },
+        "amount": { "type": "number" },
+        "currency": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "InventoryLog": {
+      "title": "InventoryLog",
+      "description": "Stock changes and audit trails",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "productId": { "type": "string" },
+        "variantId": { "type": "string" },
+        "sku": { "type": "string" },
+        "type": { "type": "string", "enum": ["online_sale", "offline_sale", "admin_adjustment", "refund_restock"] },
+        "quantityChanged": { "type": "number" },
+        "previousStock": { "type": "number" },
+        "newStock": { "type": "number" },
+        "referenceId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Refund": {
+      "title": "Refund",
+      "description": "Order refunds and returns logs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "orderId": { "type": "string" },
+        "amount": { "type": "number" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Order updates and inventory stock alerts",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string", "enum": ["order_status", "stock_alert", "admin_announcement"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Gateway checkout payment receipt and status logs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "orderId": { "type": "string" },
+        "method": { "type": "string", "enum": ["Razorpay", "COD"] },
+        "status": { "type": "string", "enum": ["captured", "failed", "pending", "refunded"] },
+        "amount": { "type": "number" },
+        "currency": { "type": "string" },
+        "razorpayPaymentId": { "type": "string" },
+        "razorpayOrderId": { "type": "string" },
+        "razorpaySignature": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Coupon": {
+      "title": "Coupon",
+      "description": "Promotional or discount code rules",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "enum": ["percentage", "flat"] },
+        "value": { "type": "number" },
+        "minOrderValue": { "type": "number" },
+        "expiryDate": { "type": "string", "format": "date-time" },
+        "usageLimit": { "type": "number" },
+        "usedCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "expired", "disabled"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Tax and financial calculation statement",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "orderId": { "type": "string" },
+        "subtotal": { "type": "number" },
+        "tax": { "type": "number" },
+        "deliveryCharge": { "type": "number" },
+        "codFee": { "type": "number" },
+        "discount": { "type": "number" },
+        "total": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Pincode": {
+      "title": "Pincode",
+      "description": "Serviceable pincodes and delivery options",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "city": { "type": "string" },
+        "state": { "type": "string" },
+        "deliverable": { "type": "boolean" },
+        "codAvailable": { "type": "boolean" },
+        "codFee": { "type": "number" },
+        "deliveryCharge": { "type": "number" }
+      }
+    },
+    "Address": {
+      "title": "Address",
+      "description": "Saved customer address",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "addressLine": { "type": "string" },
+        "city": { "type": "string" },
+        "state": { "type": "string" },
+        "pincode": { "type": "string" },
+        "deliveryNotes": { "type": "string" },
+        "isDefault": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Shipment": {
+      "title": "Shipment",
+      "description": "Logistic carrier shipment details",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "orderId": { "type": "string" },
+        "carrier": { "type": "string", "enum": ["Delhivery", "Shiprocket", "Blue Dart", "Shadowfax"] },
+        "awbNumber": { "type": "string" },
+        "status": { "type": "string", "enum": ["Pending", "Confirmed", "Packed", "Ready to ship", "Shipped", "Out for delivery", "Delivered", "Failed delivery", "Returned"] },
+        "estimatedDeliveryDate": { "type": "string", "format": "date-time" },
+        "labelUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "TrackingDetail": {
+      "title": "TrackingDetail",
+      "description": "Real-time step-by-step courier shipment logs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "shipmentId": { "type": "string" },
+        "orderId": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "status": { "type": "string" },
+        "location": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Customer support tickets registry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "subject": { "type": "string" },
+        "department": { "type": "string", "enum": ["Delivery", "Order Issue", "Product Quality", "Other"] },
+        "status": { "type": "string", "enum": ["Open", "In Progress", "Resolved", "Closed"] },
+        "messages": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "ReturnRequest": {
+      "title": "ReturnRequest",
+      "description": "Customer order return and refund requests",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "orderId": { "type": "string" },
+        "userId": { "type": "string" },
+        "reason": { "type": "string" },
+        "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected", "Refunded"] },
+        "items": { "type": "array" },
+        "refundAmount": { "type": "number" },
+        "trackingAwb": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Wishlist": {
+      "title": "Wishlist",
+      "description": "User specific favorited custom items book",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "productIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Analytics": {
+      "title": "Analytics Data",
+      "description": "Daily boutique store aggregated metrics",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "revenue": { "type": "number" },
+        "ordersCount": { "type": "number" },
+        "conversionRate": { "type": "number" },
+        "repeatCustomerRate": { "type": "number" },
+        "cartAbandonmentRate": { "type": "number" },
+        "campaignPerformance": { "type": "object" },
+        "date": { "type": "string" }
+      }
+    },
+    "AutomationLog": {
+      "title": "Automation Log",
+      "description": "Automated business workflow email/SMS notifications log",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "triggerType": { "type": "string", "enum": ["low_stock", "abandoned_cart", "wishlist_reminder", "restock_notification", "offer_campaign", "repeat_purchase_reminder"] },
+        "targetEmail": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "AdminActivity": {
+      "title": "Admin Activity",
+      "description": "Audit trails of admin actions and platform configurations",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "adminEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "details": { "type": "string" },
+        "ipAddress": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "SearchAnalytic": {
+      "title": "Search Analytic",
+      "description": "Customer search keywords and conversion parameters",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "query": { "type": "string" },
+        "resultsCount": { "type": "number" },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "SystemLog": {
+      "title": "System Log",
+      "description": "Platform telemetry, backup states and background job diagnostics",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "level": { "type": "string", "enum": ["info", "warning", "error"] },
+        "message": { "type": "string" },
+        "service": { "type": "string" },
+        "context": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "SalonRegistration": {
+      "title": "Salon Registration",
+      "description": "Professional Salon Owner Registration entries",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "shopName": { "type": "string" },
+        "proprietorName": { "type": "string" },
+        "whatsappNumber": { "type": "string" },
+        "address": { "type": "string" },
+        "salonType": { "type": "string", "enum": ["Men's Parlor", "Female Parlor", "Unisex Parlor", "Home Service"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["proprietorName", "whatsappNumber", "address", "salonType", "createdAt"]
+    },
+    "CustomerRegistration": {
+      "title": "Customer Registration",
+      "description": "Standard client-side customer registration entries",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "dob": { "type": "string" },
+        "billingAddress": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "phoneNumber", "dob", "billingAddress", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/salon_registrations/{registrationId}": { "schema": "SalonRegistration", "description": "Professional salon registration entries" },
+    "/customer_registrations/{registrationId}": { "schema": "CustomerRegistration", "description": "Standard Customer registrations database" },
+    "/users/{userId}": { "schema": "User", "description": "User profiles" },
+    "/users/{userId}/addresses/{addressId}": { "schema": "Address", "description": "Saved addresses" },
+    "/adminUsers/{email}": { "schema": "AdminUser", "description": "Admin whitelists" },
+    "/categories/{categoryId}": { "schema": "Category", "description": "Product categories" },
+    "/products/{productId}": { "schema": "Product", "description": "Product details" },
+    "/products/{productId}/variants/{variantId}": { "schema": "object", "description": "Product variants and price/stock attributes" },
+    "/orders/{orderId}": { "schema": "Order", "description": "Boutique orders register" },
+    "/orders/{orderId}/items/{itemId}": { "schema": "object", "description": "Line items in each order" },
+    "/transactions/{transactionId}": { "schema": "Transaction", "description": "Transaction details" },
+    "/inventoryLogs/{logId}": { "schema": "InventoryLog", "description": "Comprehensive stock changes" },
+    "/refunds/{refundId}": { "schema": "Refund", "description": "Boutique order refunds register" },
+    "/notifications/{notificationId}": { "schema": "Notification", "description": "Push and admin notifications tracking" },
+    "/payments/{paymentId}": { "schema": "Payment", "description": "Captured payments" },
+    "/coupons/{couponId}": { "schema": "Coupon", "description": "Store discount coupons list" },
+    "/invoices/{invoiceId}": { "schema": "Invoice", "description": "Official invoices register" },
+    "/pincodes/{pincode}": { "schema": "Pincode", "description": "Serviceable locations configuration" },
+    "/shipments/{shipmentId}": { "schema": "Shipment", "description": "Shipment carriers details" },
+    "/tracking/{trackingId}": { "schema": "TrackingDetail", "description": "Live courier scans log" },
+    "/supportTickets/{ticketId}": { "schema": "SupportTicket", "description": "Support help tickets" },
+    "/returnRequests/{requestId}": { "schema": "ReturnRequest", "description": "Returns processing pipeline" },
+    "/wishlists/{wishlistId}": { "schema": "Wishlist", "description": "Customer wishlist lists" },
+    "/analytics/{analyticsId}": { "schema": "Analytics", "description": "Daily dashboard aggregated store metrics" },
+    "/automationLogs/{logId}": { "schema": "AutomationLog", "description": "Automated campaign notifications registry" },
+    "/adminActivity/{activityId}": { "schema": "AdminActivity", "description": "Admin console operations audit log" },
+    "/searchAnalytics/{searchId}": { "schema": "SearchAnalytic", "description": "Customer live typing trends" },
+    "/systemLogs/{logId}": { "schema": "SystemLog", "description": "Telemetry and error tracking database" }
+  }
+}

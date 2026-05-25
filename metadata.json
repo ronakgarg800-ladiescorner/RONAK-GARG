@@ -1,0 +1,6 @@
+{
+  "name": "Ladies Corner",
+  "description": "A premium, modern e-commerce platform for luxury cosmetics, imitation jewelry, parlor products, and beauty items inspired by Tira Beauty.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

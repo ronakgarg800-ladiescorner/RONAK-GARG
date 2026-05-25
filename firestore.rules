@@ -1,0 +1,194 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Basic helper checks
+    function isSignedIn() { return request.auth != null; }
+    
+    function isAdmin() { 
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/adminUsers/$(request.auth.token.email)) ||
+        request.auth.token.email == 'ronakgarg800@gmail.com'
+      ); 
+    }
+
+    // Default Deny Rule
+    match /{document=**} { 
+      allow read, write: if false; 
+    }
+    
+    // User profile constraints
+    match /users/{userId} { 
+      allow read, write: if isSignedIn() && request.auth.uid == userId; 
+    }
+    
+    // Administrative whitelist entries
+    match /adminUsers/{email} { 
+      allow read: if isAdmin(); 
+      allow write: if isAdmin();
+    }
+    
+    // Publicly readable categories - Admin CRUD
+    match /categories/{categoryId} { 
+      allow read: if true; 
+      allow write: if isAdmin(); 
+    }
+    
+    // Publicly readable products / variants - Admin CRUD
+    match /products/{productId} { 
+      allow read: if true; 
+      allow write: if isAdmin();
+      
+      match /variants/{variantId} { 
+        allow read: if true; 
+        allow write: if isAdmin(); 
+      }
+    }
+
+    // Orders - readable by the buyer or admin. Wholly created and managed via Admin API
+    match /orders/{orderId} {
+      allow read: if isAdmin() || (isSignedIn() && (
+        resource.data.userId == request.auth.uid || 
+        resource.data.email == request.auth.token.email
+      ));
+      allow write: if isAdmin(); // Only Admin SDK or admins can write to orders
+
+      match /items/{itemId} {
+        allow read: if isAdmin() || (isSignedIn() && (
+          get(/databases/$(database)/documents/orders/$(orderId)).data.userId == request.auth.uid
+        ));
+        allow write: if isAdmin();
+      }
+    }
+
+    // Financial transactions - Admins only
+    match /transactions/{transactionId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Core stock audit-logs - Admins only
+    match /inventoryLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Refunds and returns tracking log - Admins only
+    match /refunds/{refundId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Notifications - read by signed-in users, created/managed by admin/backend
+    match /notifications/{notificationId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Coupons - read by anyone, write by Admin
+    match /coupons/{couponId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Pincodes - read by anyone, write by Admin
+    match /pincodes/{pincode} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Payments - read and write by Admin
+    match /payments/{paymentId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Invoices - read by order owner or Admin
+    match /invoices/{invoiceId} {
+      allow read: if isAdmin() || (isSignedIn() && (
+        get(/databases/$(database)/documents/orders/$(resource.data.orderId)).data.userId == request.auth.uid
+      ));
+      allow write: if isAdmin();
+    }
+
+    // User address subcollection - read/write by owner or Admin
+    match /users/{userId}/addresses/{addressId} {
+      allow read, write: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+    }
+
+    // Shipments - buyer or Admin
+    match /shipments/{shipmentId} {
+      allow read: if isAdmin() || (isSignedIn() && (
+        get(/databases/$(database)/documents/orders/$(resource.data.orderId)).data.userId == request.auth.uid
+      ));
+      allow write: if isAdmin();
+    }
+
+    // Tracking details - buyer or Admin
+    match /tracking/{trackingId} {
+      allow read: if isAdmin() || (isSignedIn() && (
+        get(/databases/$(database)/documents/orders/$(resource.data.orderId)).data.userId == request.auth.uid
+      ));
+      allow write: if isAdmin();
+    }
+
+    // Support Tickets - owner or Admin
+    match /supportTickets/{ticketId} {
+      allow read, write: if isAdmin() || (isSignedIn() && (
+        resource == null || resource.data.userId == request.auth.uid || request.resource.data.userId == request.auth.uid
+      ));
+    }
+
+    // Return Requests - owner or Admin
+    match /returnRequests/{requestId} {
+      allow read, write: if isAdmin() || (isSignedIn() && (
+        resource == null || resource.data.userId == request.auth.uid || request.resource.data.userId == request.auth.uid
+      ));
+    }
+
+    // Wishlist - owner or Admin
+    match /wishlists/{wishlistId} {
+      allow read, write: if isAdmin() || (isSignedIn() && (
+        resource == null || resource.data.userId == request.auth.uid || request.resource.data.userId == request.auth.uid
+      ));
+    }
+
+    // Enterprise Analytics Tracking - Admin only
+    match /analytics/{analyticsId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Automated Business Workflows logs - Admin only
+    match /automationLogs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Admin activity audit trailing - Admin only
+    match /adminActivity/{activityId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Search analytics logs - Created by active users, queried by Admin
+    match /searchAnalytics/{searchId} {
+      allow read: if isAdmin();
+      allow create: if true;
+      allow update, delete: if isAdmin();
+    }
+
+    // System Telemetry Logs - Admin only
+    match /systemLogs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Salon registrations - public submit, admin read/write
+    match /salon_registrations/{registrationId} {
+      allow create: if true;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Customer registrations - public submit, admin read/write
+    match /customer_registrations/{registrationId} {
+      allow create: if true;
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}

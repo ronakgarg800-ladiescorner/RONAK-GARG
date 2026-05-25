@@ -1,0 +1,122 @@
+name: Ladies Corner Production CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - staging
+      - dev
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  PROJECT_ID: ladies-corner-aura
+  SERVICE_NAME: ladies-corner-backend
+  REGION: asia-east1
+  GAR_LOCATION: asia-east1-docker.pkg.dev
+
+jobs:
+  audit-and-test:
+    name: Lint, Audit & Type Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js Active LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Hardened Dependencies
+        run: npm ci
+
+      - name: Perform Project Lint Checks
+        run: npm run lint
+
+      - name: Perform Production Build Trial
+        run: npm run build
+
+  deploy:
+    name: Multi-Environment Secure Deployment
+    needs: audit-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Authenticate with Google Cloud (OIDC Federated Access)
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: 'projects/1234567890/locations/global/workloadIdentityPools/github-pool/providers/github-provider'
+          service_account: 'github-deploy-agent@ladies-corner-aura.iam.gserviceaccount.com'
+
+      - name: Setup Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker Authentication
+        run: gcloud auth configure-docker ${{ env.GAR_LOCATION }}
+
+      - name: Determine Deploy Environment Target
+        id: env-check
+        run: |
+          if [ "${{ github.ref_name }}" = "main" ]; then
+            echo "DEPLOY_ENV=production" >> $GITHUB_OUTPUT
+            echo "MIN_SCALE=2" >> $GITHUB_OUTPUT
+            echo "MAX_SCALE=50" >> $GITHUB_OUTPUT
+          elif [ "${{ github.ref_name }}" = "staging" ]; then
+            echo "DEPLOY_ENV=staging" >> $GITHUB_OUTPUT
+            echo "MIN_SCALE=1" >> $GITHUB_OUTPUT
+            echo "MAX_SCALE=5" >> $GITHUB_OUTPUT
+          else
+            echo "DEPLOY_ENV=development" >> $GITHUB_OUTPUT
+            echo "MIN_SCALE=0" >> $GITHUB_OUTPUT
+            echo "MAX_SCALE=2" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build and Push Server Production Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.GAR_LOCATION }}/${{ env.PROJECT_ID }}/${{ env.SERVICE_NAME }}:${{ github.sha }}
+            ${{ env.GAR_LOCATION }}/${{ env.PROJECT_ID }}/${{ env.SERVICE_NAME }}:${{ steps.env-check.outputs.DEPLOY_ENV }}
+
+      - name: Deploy Container to Google Cloud Run
+        id: deploy-cloudrun
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ env.SERVICE_NAME }}-${{ steps.env-check.outputs.DEPLOY_ENV }}
+          image: ${{ env.GAR_LOCATION }}/${{ env.PROJECT_ID }}/${{ env.SERVICE_NAME }}:${{ github.sha }}
+          region: ${{ env.REGION }}
+          flags: |
+            --allow-unauthenticated
+            --min-instances=${{ steps.env-check.outputs.MIN_SCALE }}
+            --max-instances=${{ steps.env-check.outputs.MAX_SCALE }}
+            --concurrency=80
+            --cpu-throttling
+          env_vars: |
+            NODE_ENV=production
+            DEPLOY_TARGET_ENV=${{ steps.env-check.outputs.DEPLOY_ENV }}
+
+      - name: Deploy Production security Firestore rules
+        run: |
+          npm install -g firebase-tools
+          firebase deploy --only firestore:rules --token "${{ secrets.FIREBASE_DEPLOY_TOKEN }}"
+
+      - name: Verify Live Deployment Target Health
+        run: |
+          HEALTH_URL="${{ steps.deploy-cloudrun.outputs.url }}/api/health"
+          echo "Pinging health endpoint: $HEALTH_URL"
+          curl --fail --retry 5 --retry-delay 5 "$HEALTH_URL"
+
+      - name: Automatic Rollback Strategy (On Failure)
+        if: failure()
+        run: |
+          echo "Automated health check failed or deploy build crashed. Triggering rollback to last successful stable revision..."
+          gcloud run services update-traffic ${{ env.SERVICE_NAME }}-${{ steps.env-check.outputs.DEPLOY_ENV }} --region=${{ env.REGION }} --to-revisions=LATEST-1
